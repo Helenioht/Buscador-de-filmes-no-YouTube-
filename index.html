@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buscador de filmes do Helenio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #191f2c;
+      --border-gold: rgba(212, 175, 55, 0.24);
+      --border-subtle: rgba(148, 163, 184, 0.15);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold-light: #fce99c;
+      --gold: #d4af37;
+      --gold-dark: #8a6812;
+      --accent: #c81e3a;
+      --accent-hover: #a6162e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.13), transparent 58%),
+        radial-gradient(circle at 85% 22%, rgba(200, 30, 58, 0.07), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      padding: 32px 16px 44px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 720px;
+      background: linear-gradient(180deg, rgba(22, 27, 38, 0.96) 0%, var(--surface) 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 22px;
+      padding: 30px;
+      box-shadow:
+        0 26px 64px rgba(0, 0, 0, 0.58),
+        inset 0 1px 0 rgba(252, 233, 156, 0.16);
+    }
+
+    .brand-header {
+      text-align: center;
+      padding-bottom: 24px;
+      margin-bottom: 26px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .ornament {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .ornament::before,
+    .ornament::after {
+      content: "";
+      width: 28px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+
+    .ornament::after {
+      background: linear-gradient(270deg, transparent, var(--gold));
+    }
+
+    .script-title {
+      margin: 0;
+      font-family: "Great Vibes", "Segoe Script", "Brush Script MT", cursive;
+      font-size: clamp(2.45rem, 7vw, 3.7rem);
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: 0.01em;
+      background: linear-gradient(135deg, #fff2bc 0%, var(--gold) 48%, #9e7613 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 3px 12px rgba(212, 175, 55, 0.24));
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .app-shell {
+        padding: 22px 16px;
+        border-radius: 16px;
+      }
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #cbd5e1;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.94rem;
+      padding: 12px 18px;
+      border-radius: 11px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.08s, border-color 0.2s, color 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    .btn-search {
+      flex: 1 1 210px;
+      background: linear-gradient(135deg, #d92344 0%, var(--accent-hover) 100%);
+      color: #fff;
+      border: 1px solid rgba(252, 233, 156, 0.24);
+    }
+
+    .btn-search:hover {
+      background: linear-gradient(135deg, #e62b4d 0%, #8f1126 100%);
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(212, 175, 55, 0.45);
+      background: #222a38;
+    }
+
+    .url-box {
+      margin-top: 16px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: #0c0f16;
+      border: 1px dashed rgba(212, 175, 55, 0.26);
+      font-size: 0.8rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .note {
+      margin-top: 8px;
+      font-size: 0.77rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .section {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-light);
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: #e2e8f0;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .chip:hover {
+      border-color: var(--gold);
+      color: var(--gold-light);
+      background: #222938;
+    }
+
+    .btn-mini {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+
+    .btn-mini:hover {
+      color: #fda4af;
+      border-color: var(--border-subtle);
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="brand-header">
+      <div class="ornament">Catálogo YouTube</div>
+      <h1 class="script-title">Buscador de filmes do Helenio</h1>
+      <p class="subtitle">Pesquisa direcionada no YouTube com filtros rápidos e seleção de navegador</p>
+    </header>
+
+    <form id="searchForm" class="form-grid">
+      <div class="field">
+        <label for="query">Título, ator, diretor ou tema</label>
+        <input
+          id="query"
+          type="text"
+          placeholder="Ex.: faroeste clássico, ficção científica, drama..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label for="mode">Formato da busca</label>
+          <select id="mode">
+            <option value="filme completo">Filme completo</option>
+            <option value="filme completo dublado">Filme completo dublado</option>
+            <option value="filme completo legendado">Filme completo legendado</option>
+            <option value="filme nacional completo">Filme nacional completo</option>
+            <option value="full movie">Full movie (Inglês)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filter">Filtro do YouTube</label>
+          <select id="filter">
+            <option value="long">Vídeos longos (&gt; 20 min)</option>
+            <option value="long_hd">Longos + HD</option>
+            <option value="none">Sem filtro extra</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="browserTarget">Navegador de destino</label>
+        <select id="browserTarget">
+          <option value="default">Navegador padrão / Aba atual</option>
+          <option value="com.brave.browser">Brave (Android)</option>
+          <option value="org.mozilla.firefox">Firefox (Android)</option>
+          <option value="com.opera.browser">Opera (Android)</option>
+          <option value="com.duckduckgo.mobile.android">DuckDuckGo (Android)</option>
+          <option value="com.android.chrome">Google Chrome (Android)</option>
+        </select>
+      </div>
+
+      <div class="btn-row">
+        <button type="submit" class="btn-search">Pesquisar no YouTube</button>
+        <button type="button" id="copyBtn" class="btn-ghost">Copiar Link</button>
+        <button type="button" id="clearInput" class="btn-ghost">Limpar</button>
+      </div>
+    </form>
+
+    <div class="url-box" id="urlPreview">URL: aguardando termos...</div>
+    <p class="note">
+      A seleção direta de navegador funciona via Android Intent no celular. No computador (Windows), use "Navegador padrão" ou "Copiar Link".
+    </p>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">Gêneros em destaque</h2>
+      </div>
+      <div class="chip-list" id="genreChips"></div>
+    </section>
+
+    <section class="section" id="historySection" hidden>
+      <div class="section-head">
+        <h2 class="section-title">Buscas recentes</h2>
+        <button type="button" class="btn-mini" id="clearHistory">Apagar histórico</button>
+      </div>
+      <div class="chip-list" id="historyChips"></div>
+    </section>
+  </main>
+
+  <script>
+    const GENRES = [
+      "Ação",
+      "Faroeste",
+      "Ficção Científica",
+      "Suspense",
+      "Comédia",
+      "Drama",
+      "Terror",
+      "Guerra",
+      "Clássicos",
+      "Documentário"
+    ];
+
+    const STORAGE_KEY = "helenio_movie_searches_v3";
+    const BROWSER_PREF_KEY = "helenio_browser_pref_v3";
+
+    const queryInput = document.getElementById("query");
+    const modeSelect = document.getElementById("mode");
+    const filterSelect = document.getElementById("filter");
+    const browserSelect = document.getElementById("browserTarget");
+    const urlPreview = document.getElementById("urlPreview");
+    const genreChips = document.getElementById("genreChips");
+    const historySection = document.getElementById("historySection");
+    const historyChips = document.getElementById("historyChips");
+    const copyBtn = document.getElementById("copyBtn");
+
+    const savedBrowser = localStorage.getItem(BROWSER_PREF_KEY);
+    if (savedBrowser) {
+      browserSelect.value = savedBrowser;
+    }
+
+    function buildYouTubeUrl(rawQuery, mode, filter) {
+      const term = [rawQuery.trim(), mode].filter(Boolean).join(" ");
+      let httpsUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(term)}`;
+
+      if (filter === "long") {
+        httpsUrl += "&sp=EgIYAw%253D%253D";
+      } else if (filter === "long_hd") {
+        httpsUrl += "&sp=EgIgAw%253D%253D";
+      }
+
+      return { httpsUrl, term };
+    }
+
+    function formatTargetUrl(httpsUrl, packageName) {
+      if (!packageName || packageName === "default") {
+        return httpsUrl;
+      }
+      const withoutProtocol = httpsUrl.replace(/^https?:\/\//, "");
+      return `intent://${withoutProtocol}#Intent;scheme=https;package=${packageName};end`;
+    }
+
+    function updatePreview() {
+      const { httpsUrl } = buildYouTubeUrl(queryInput.value, modeSelect.value, filterSelect.value);
+      urlPreview.textContent = `URL: ${httpsUrl}`;
+    }
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(term) {
+      if (!term) return;
+      const current = getHistory().filter((item) => item.toLowerCase() !== term.toLowerCase());
+      current.unshift(term);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(current.slice(0, 8)));
+      renderHistory();
+    }
+
+    function openTarget(httpsUrl) {
+      const pkg = browserSelect.value;
+      const finalUrl = formatTargetUrl(httpsUrl, pkg);
+
+      if (pkg === "default") {
+        window.open(finalUrl, "_blank", "noopener,noreferrer");
+      } else {
+        window.location.href = finalUrl;
+      }
+    }
+
+    function executeSearch(customTerm = null) {
+      const baseText = customTerm !== null ? customTerm : queryInput.value;
+      const { httpsUrl, term } = buildYouTubeUrl(baseText, modeSelect.value, filterSelect.value);
+      saveHistory(term);
+      updatePreview();
+      openTarget(httpsUrl);
+    }
+
+    function renderGenres() {
+      GENRES.forEach((genre) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = genre;
+        btn.addEventListener("click", () => {
+          queryInput.value = genre;
+          executeSearch(genre);
+        });
+        genreChips.appendChild(btn);
+      });
+    }
+
+    function renderHistory() {
+      const items = getHistory();
+      historyChips.innerHTML = "";
+      if (items.length === 0) {
+        historySection.hidden = true;
+        return;
+      }
+      historySection.hidden = false;
+      items.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = item;
+        btn.addEventListener("click", () => {
+          const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(item)}&sp=EgIYAw%253D%253D`;
+          openTarget(url);
+        });
+        historyChips.appendChild(btn);
+      });
+    }
+
+    document.getElementById("searchForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      executeSearch();
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      const { httpsUrl } = buildYouTubeUrl(queryInput.value, modeSelect.value, filterSelect.value);
+      try {
+        await navigator.clipboard.writeText(httpsUrl);
+        const originalText = copyBtn.textContent;
+        copyBtn.textContent = "Link Copiado!";
+        setTimeout(() => (copyBtn.textContent = originalText), 1800);
+      } catch {
+        alert("Não foi possível copiar automaticamente. Copie o link exibido abaixo.");
+      }
+    });
+
+    document.getElementById("clearInput").addEventListener("click", () => {
+      queryInput.value = "";
+      queryInput.focus();
+      updatePreview();
+    });
+
+    document.getElementById("clearHistory").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+    });
+
+    browserSelect.addEventListener("change", () => {
+      localStorage.setItem(BROWSER_PREF_KEY, browserSelect.value);
+    });
+
+    queryInput.addEventListener("input", updatePreview);
+    modeSelect.addEventListener("change", updatePreview);
+    filterSelect.addEventListener("change", updatePreview);
+
+    renderGenres();
+    renderHistory();
+    updatePreview();
+  </script>
+</body>
+</html>

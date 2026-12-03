@@ -276,14 +276,57 @@
       color: #fda4af;
       border-color: var(--border-subtle);
     }
+
+    /* Cursor virtual que aparece somente ao mover */
+    .virtual-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 22px;
+      height: 22px;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.85);
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+
+    .virtual-cursor.is-visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .virtual-cursor::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(252, 233, 156, 0.22);
+      border: 2px solid var(--gold-light);
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.55);
+    }
+
+    .virtual-cursor::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ffffff;
+      transform: translate(-50%, -50%);
+    }
   </style>
 </head>
 <body>
+  <div id="virtualCursor" class="virtual-cursor" aria-hidden="true"></div>
+
   <main class="app-shell">
     <header class="brand-header">
       <div class="ornament">Catálogo YouTube</div>
       <h1 class="script-title">Buscador de filmes do Helenio</h1>
-      <p class="subtitle">Pesquisa direcionada no YouTube com filtros rápidos e modo TV</p>
+      <p class="subtitle">Pesquisa direcionada no YouTube com filtros rápidos e seleção de navegador</p>
     </header>
 
     <form id="searchForm" class="form-grid">
@@ -320,12 +363,9 @@
       </div>
 
       <div class="field">
-        <label for="browserTarget">Destino / Modo de abertura</label>
+        <label for="browserTarget">Navegador de destino</label>
         <select id="browserTarget">
           <option value="default">Navegador padrão / Aba atual</option>
-          <option value="tv_web">YouTube Modo TV (Ideal p/ controle remoto)</option>
-          <option value="com.google.android.youtube.tv">App YouTube da Smart TV (Android TV)</option>
-          <option value="com.google.android.youtube">App YouTube (Celular)</option>
           <option value="com.brave.browser">Brave (Android)</option>
           <option value="org.mozilla.firefox">Firefox (Android)</option>
           <option value="com.opera.browser">Opera (Android)</option>
@@ -343,7 +383,7 @@
 
     <div class="url-box" id="urlPreview">URL: aguardando termos...</div>
     <p class="note">
-      Para usar na TV sem mouse: escolha <strong>App YouTube da Smart TV</strong> ou <strong>YouTube Modo TV</strong>. O vídeo já abre em tela cheia e responde às setas do controle remoto.
+      O cursor virtual aparece apenas quando você movimenta o ponteiro e some sozinho após 2,5 segundos parado. A seleção direta de navegador funciona via Android Intent no celular.
     </p>
 
     <section class="section">
@@ -377,7 +417,8 @@
     ];
 
     const STORAGE_KEY = "helenio_movie_searches_v3";
-    const BROWSER_PREF_KEY = "helenio_browser_pref_v4";
+    const BROWSER_PREF_KEY = "helenio_browser_pref_v3";
+    const CURSOR_HIDE_DELAY_MS = 2500;
 
     const queryInput = document.getElementById("query");
     const modeSelect = document.getElementById("mode");
@@ -388,20 +429,51 @@
     const historySection = document.getElementById("historySection");
     const historyChips = document.getElementById("historyChips");
     const copyBtn = document.getElementById("copyBtn");
+    const virtualCursor = document.getElementById("virtualCursor");
+
+    let cursorHideTimer = null;
+
+    function showVirtualCursorAt(x, y) {
+      if (typeof x === "number" && typeof y === "number") {
+        virtualCursor.style.left = `${x}px`;
+        virtualCursor.style.top = `${y}px`;
+      }
+      virtualCursor.classList.add("is-visible");
+      clearTimeout(cursorHideTimer);
+      cursorHideTimer = setTimeout(() => {
+        virtualCursor.classList.remove("is-visible");
+      }, CURSOR_HIDE_DELAY_MS);
+    }
+
+    function hideVirtualCursor() {
+      clearTimeout(cursorHideTimer);
+      virtualCursor.classList.remove("is-visible");
+    }
+
+    window.addEventListener("pointermove", (e) => {
+      showVirtualCursorAt(e.clientX, e.clientY);
+    }, { passive: true });
+
+    window.addEventListener("mousemove", (e) => {
+      showVirtualCursorAt(e.clientX, e.clientY);
+    }, { passive: true });
+
+    window.addEventListener("pointerdown", (e) => {
+      showVirtualCursorAt(e.clientX, e.clientY);
+    }, { passive: true });
+
+    window.addEventListener("pointerleave", hideVirtualCursor);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) hideVirtualCursor();
+    });
 
     const savedBrowser = localStorage.getItem(BROWSER_PREF_KEY);
     if (savedBrowser) {
       browserSelect.value = savedBrowser;
     }
 
-    function buildYouTubeUrl(rawQuery, mode, filter, target) {
+    function buildYouTubeUrl(rawQuery, mode, filter) {
       const term = [rawQuery.trim(), mode].filter(Boolean).join(" ");
-      
-      if (target === "tv_web") {
-        const tvUrl = `https://www.youtube.com/tv#/results?q=${encodeURIComponent(term)}`;
-        return { httpsUrl: tvUrl, term };
-      }
-
       let httpsUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(term)}`;
 
       if (filter === "long") {
@@ -413,21 +485,16 @@
       return { httpsUrl, term };
     }
 
-    function formatTargetUrl(httpsUrl, target) {
-      if (!target || target === "default" || target === "tv_web") {
+    function formatTargetUrl(httpsUrl, packageName) {
+      if (!packageName || packageName === "default") {
         return httpsUrl;
       }
       const withoutProtocol = httpsUrl.replace(/^https?:\/\//, "");
-      return `intent://${withoutProtocol}#Intent;scheme=https;package=${target};end`;
+      return `intent://${withoutProtocol}#Intent;scheme=https;package=${packageName};end`;
     }
 
     function updatePreview() {
-      const { httpsUrl } = buildYouTubeUrl(
-        queryInput.value,
-        modeSelect.value,
-        filterSelect.value,
-        browserSelect.value
-      );
+      const { httpsUrl } = buildYouTubeUrl(queryInput.value, modeSelect.value, filterSelect.value);
       urlPreview.textContent = `URL: ${httpsUrl}`;
     }
 
@@ -448,10 +515,10 @@
     }
 
     function openTarget(httpsUrl) {
-      const target = browserSelect.value;
-      const finalUrl = formatTargetUrl(httpsUrl, target);
+      const pkg = browserSelect.value;
+      const finalUrl = formatTargetUrl(httpsUrl, pkg);
 
-      if (target === "default" || target === "tv_web") {
+      if (pkg === "default") {
         window.open(finalUrl, "_blank", "noopener,noreferrer");
       } else {
         window.location.href = finalUrl;
@@ -460,12 +527,7 @@
 
     function executeSearch(customTerm = null) {
       const baseText = customTerm !== null ? customTerm : queryInput.value;
-      const { httpsUrl, term } = buildYouTubeUrl(
-        baseText,
-        modeSelect.value,
-        filterSelect.value,
-        browserSelect.value
-      );
+      const { httpsUrl, term } = buildYouTubeUrl(baseText, modeSelect.value, filterSelect.value);
       saveHistory(term);
       updatePreview();
       openTarget(httpsUrl);
@@ -500,9 +562,7 @@
         btn.textContent = item;
         btn.addEventListener("click", () => {
           const target = browserSelect.value;
-          const url = target === "tv_web"
-            ? `https://www.youtube.com/tv#/results?q=${encodeURIComponent(item)}`
-            : `https://www.youtube.com/results?search_query=${encodeURIComponent(item)}&sp=EgIYAw%253D%253D`;
+          const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(item)}&sp=EgIYAw%253D%253D`;
           openTarget(url);
         });
         historyChips.appendChild(btn);
@@ -515,12 +575,7 @@
     });
 
     copyBtn.addEventListener("click", async () => {
-      const { httpsUrl } = buildYouTubeUrl(
-        queryInput.value,
-        modeSelect.value,
-        filterSelect.value,
-        browserSelect.value
-      );
+      const { httpsUrl } = buildYouTubeUrl(queryInput.value, modeSelect.value, filterSelect.value);
       try {
         await navigator.clipboard.writeText(httpsUrl);
         const originalText = copyBtn.textContent;
@@ -544,7 +599,6 @@
 
     browserSelect.addEventListener("change", () => {
       localStorage.setItem(BROWSER_PREF_KEY, browserSelect.value);
-      updatePreview();
     });
 
     queryInput.addEventListener("input", updatePreview);

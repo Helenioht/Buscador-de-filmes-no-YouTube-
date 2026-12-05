@@ -18,11 +18,8 @@
       --muted: #94a3b8;
       --gold-light: #fce99c;
       --gold: #d4af37;
-      --gold-dark: #8a6812;
       --accent: #c81e3a;
       --accent-hover: #a6162e;
-      --ok: #34d399;
-      --warn: #fbbf24;
     }
 
     * {
@@ -59,7 +56,7 @@
     .brand-header {
       text-align: center;
       padding-bottom: 24px;
-      margin-bottom: 20px;
+      margin-bottom: 22px;
       border-bottom: 1px solid var(--border-subtle);
     }
 
@@ -105,59 +102,6 @@
       margin: 8px 0 0;
       font-size: 0.88rem;
       color: var(--muted);
-    }
-
-    .status-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
-      margin-bottom: 18px;
-      border-radius: 12px;
-      background: rgba(12, 15, 22, 0.85);
-      border: 1px solid var(--border-subtle);
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--warn);
-    }
-
-    .dot.active {
-      background: var(--ok);
-    }
-
-    .resume-banner {
-      display: none;
-      margin-bottom: 18px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: rgba(212, 175, 55, 0.1);
-      border: 1px solid var(--border-gold);
-      font-size: 0.84rem;
-      color: var(--gold-light);
-    }
-
-    .resume-banner.visible {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
     }
 
     .form-grid {
@@ -255,11 +199,6 @@
       background: #222a38;
     }
 
-    .btn-sm {
-      padding: 7px 12px;
-      font-size: 0.8rem;
-    }
-
     .url-box {
       margin-top: 16px;
       padding: 11px 14px;
@@ -345,19 +284,6 @@
       <h1 class="script-title">Buscador de filmes do Helenio</h1>
       <p class="subtitle">Pesquisa direcionada no YouTube com filtros rápidos e seleção de navegador</p>
     </header>
-
-    <div class="status-bar" aria-live="polite">
-      <span class="status-badge">
-        <span class="dot" id="wakeDot"></span>
-        <span id="wakeStatus">Tela: verificando Wake Lock...</span>
-      </span>
-      <span id="sessionInfo">Sessão salva automaticamente</span>
-    </div>
-
-    <div class="resume-banner" id="resumeBanner">
-      <span id="resumeText">Retorno detectado após descanso de tela ou troca de janela.</span>
-      <button type="button" class="btn-ghost btn-sm" id="reopenLastBtn">Reabrir última busca</button>
-    </div>
 
     <form id="searchForm" class="form-grid">
       <div class="field">
@@ -451,6 +377,7 @@
     const BROWSER_PREF_KEY = "helenio_browser_pref_v3";
     const SESSION_STATE_KEY = "helenio_session_state_v1";
 
+    const searchForm = document.getElementById("searchForm");
     const queryInput = document.getElementById("query");
     const modeSelect = document.getElementById("mode");
     const filterSelect = document.getElementById("filter");
@@ -460,15 +387,8 @@
     const historySection = document.getElementById("historySection");
     const historyChips = document.getElementById("historyChips");
     const copyBtn = document.getElementById("copyBtn");
-    const wakeDot = document.getElementById("wakeDot");
-    const wakeStatus = document.getElementById("wakeStatus");
-    const sessionInfo = document.getElementById("sessionInfo");
-    const resumeBanner = document.getElementById("resumeBanner");
-    const resumeText = document.getElementById("resumeText");
-    const reopenLastBtn = document.getElementById("reopenLastBtn");
-
-    let wakeLockSentinel = null;
-    let wasHidden = false;
+    const clearInputBtn = document.getElementById("clearInput");
+    const clearHistoryBtn = document.getElementById("clearHistory");
 
     const savedBrowser = localStorage.getItem(BROWSER_PREF_KEY);
     if (savedBrowser) {
@@ -498,14 +418,8 @@
       };
       try {
         localStorage.setItem(SESSION_STATE_KEY, JSON.stringify(next));
-        const timeStr = new Date(next.updatedAt).toLocaleTimeString("pt-BR", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit"
-        });
-        sessionInfo.textContent = `Salvo às ${timeStr}`;
       } catch {
-        sessionInfo.textContent = "Armazenamento indisponível";
+        // Ignora falha de armazenamento em contexto restrito
       }
     }
 
@@ -517,38 +431,6 @@
       if (state.mode) modeSelect.value = state.mode;
       if (state.filter) filterSelect.value = state.filter;
       if (state.browserTarget) browserSelect.value = state.browserTarget;
-
-      if (state.lastUrl) {
-        reopenLastBtn.hidden = false;
-      } else {
-        reopenLastBtn.hidden = true;
-      }
-    }
-
-    async function requestWakeLock() {
-      if (!("wakeLock" in navigator) || typeof navigator.wakeLock.request !== "function") {
-        wakeDot.classList.remove("active");
-        wakeStatus.textContent = "Tela: Wake Lock não suportado neste navegador";
-        return;
-      }
-
-      if (document.visibilityState !== "visible") {
-        return;
-      }
-
-      try {
-        wakeLockSentinel = await navigator.wakeLock.request("screen");
-        wakeDot.classList.add("active");
-        wakeStatus.textContent = "Tela: bloqueio ativo contra descanso";
-
-        wakeLockSentinel.addEventListener("release", () => {
-          wakeDot.classList.remove("active");
-          wakeStatus.textContent = "Tela: bloqueio liberado";
-        });
-      } catch (err) {
-        wakeDot.classList.remove("active");
-        wakeStatus.textContent = "Tela: bloqueio negado ou restrito pelo sistema";
-      }
     }
 
     function buildYouTubeUrl(rawQuery, mode, filter) {
@@ -642,48 +524,24 @@
         btn.className = "chip";
         btn.textContent = item;
         btn.addEventListener("click", () => {
-          const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(item)}&sp=EgIYAw%253D%253D`;
-          openTarget(url, item);
+          const { httpsUrl } = buildYouTubeUrl(item, "", filterSelect.value);
+          openTarget(httpsUrl, item);
         });
         historyChips.appendChild(btn);
       });
     }
 
-    document.addEventListener("visibilitychange", async () => {
-      if (document.visibilityState === "hidden") {
-        wasHidden = true;
-        saveSessionState();
-      } else if (document.visibilityState === "visible") {
-        restoreSessionState();
-        updatePreview();
-        await requestWakeLock();
+    queryInput.addEventListener("input", updatePreview);
+    modeSelect.addEventListener("change", updatePreview);
+    filterSelect.addEventListener("change", updatePreview);
 
-        if (wasHidden) {
-          wasHidden = false;
-          const state = getSessionState();
-          if (state && state.lastTerm) {
-            resumeText.textContent = `Sessão restaurada. Última busca: "${state.lastTerm}".`;
-          } else {
-            resumeText.textContent = "Sessão restaurada após retorno à tela.";
-          }
-          resumeBanner.classList.add("visible");
-        }
-      }
-    });
-
-    window.addEventListener("pagehide", () => {
+    browserSelect.addEventListener("change", () => {
+      localStorage.setItem(BROWSER_PREF_KEY, browserSelect.value);
       saveSessionState();
     });
 
-    reopenLastBtn.addEventListener("click", () => {
-      const state = getSessionState();
-      if (state && state.lastUrl) {
-        openTarget(state.lastUrl, state.lastTerm || "");
-      }
-    });
-
-    document.getElementById("searchForm").addEventListener("submit", (e) => {
-      e.preventDefault();
+    searchForm.addEventListener("submit", (event) => {
+      event.preventDefault();
       executeSearch();
     });
 
@@ -691,39 +549,35 @@
       const { httpsUrl } = buildYouTubeUrl(queryInput.value, modeSelect.value, filterSelect.value);
       try {
         await navigator.clipboard.writeText(httpsUrl);
-        const originalText = copyBtn.textContent;
-        copyBtn.textContent = "Link Copiado!";
-        setTimeout(() => (copyBtn.textContent = originalText), 1800);
+        const original = copyBtn.textContent;
+        copyBtn.textContent = "Copiado";
+        setTimeout(() => {
+          copyBtn.textContent = original;
+        }, 1400);
       } catch {
-        alert("Não foi possível copiar automaticamente. Copie o link exibido abaixo.");
+        urlPreview.textContent = `Copie manualmente: ${httpsUrl}`;
       }
     });
 
-    document.getElementById("clearInput").addEventListener("click", () => {
+    clearInputBtn.addEventListener("click", () => {
       queryInput.value = "";
-      queryInput.focus();
       updatePreview();
+      queryInput.focus();
     });
 
-    document.getElementById("clearHistory").addEventListener("click", () => {
+    clearHistoryBtn.addEventListener("click", () => {
       localStorage.removeItem(STORAGE_KEY);
       renderHistory();
     });
 
-    browserSelect.addEventListener("change", () => {
-      localStorage.setItem(BROWSER_PREF_KEY, browserSelect.value);
+    window.addEventListener("pagehide", () => {
       saveSessionState();
     });
-
-    queryInput.addEventListener("input", updatePreview);
-    modeSelect.addEventListener("change", updatePreview);
-    filterSelect.addEventListener("change", updatePreview);
 
     restoreSessionState();
     renderGenres();
     renderHistory();
     updatePreview();
-    requestWakeLock();
   </script>
 </body>
 </html>

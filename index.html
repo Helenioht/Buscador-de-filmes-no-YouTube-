@@ -35,7 +35,7 @@
         radial-gradient(circle at 85% 22%, rgba(200, 30, 58, 0.07), transparent 45%),
         var(--bg);
       color: var(--text);
-      padding: 32px 16px 44px;
+      padding: 32px 16px 56px;
       display: flex;
       justify-content: center;
       align-items: flex-start;
@@ -222,7 +222,7 @@
     }
 
     button:active {
-      transform: scale(0.99);
+      transform: scale(0.98);
     }
 
     .btn-search {
@@ -324,6 +324,110 @@
     .btn-mini:hover {
       color: #fda4af;
       border-color: var(--border-subtle);
+    }
+
+    /* Botões de rolagem discretos */
+    .scroll-mini {
+      position: fixed;
+      right: 10px;
+      bottom: 10px;
+      z-index: 9990;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      opacity: 0.75;
+    }
+
+    .scroll-mini:hover {
+      opacity: 1;
+    }
+
+    .scroll-mini button {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      background: rgba(18, 22, 31, 0.92);
+      color: var(--gold-light);
+      border: 1px solid var(--border-gold);
+    }
+
+    /* Mouse virtual discreto */
+    .vmouse-trigger {
+      position: fixed;
+      left: 10px;
+      bottom: 10px;
+      z-index: 9992;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      background: rgba(18, 22, 31, 0.92);
+      color: var(--gold-light);
+      border: 1px solid var(--border-gold);
+      opacity: 0.78;
+    }
+
+    .vmouse-trigger:hover {
+      opacity: 1;
+    }
+
+    .vmouse-cursor {
+      position: fixed;
+      left: 50%;
+      top: 40%;
+      z-index: 9999;
+      pointer-events: none;
+      display: none;
+      transform: translate(-2px, -2px);
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8));
+    }
+
+    .vmouse-cursor.active {
+      display: block;
+    }
+
+    .vmouse-cursor svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .vmouse-popover {
+      position: fixed;
+      left: 10px;
+      bottom: 52px;
+      z-index: 9996;
+      display: none;
+      grid-template-columns: repeat(3, 34px);
+      gap: 4px;
+      padding: 6px;
+      border-radius: 12px;
+      background: rgba(18, 22, 31, 0.96);
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .vmouse-popover.open {
+      display: grid;
+    }
+
+    .vmouse-popover button {
+      width: 34px;
+      height: 32px;
+      padding: 0;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .vmouse-popover button.ok {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
     }
   </style>
 </head>
@@ -427,6 +531,28 @@
     </section>
   </main>
 
+  <div class="scroll-mini" aria-label="Rolagem">
+    <button type="button" id="btnScrollUp" title="Subir">▲</button>
+    <button type="button" id="btnScrollDown" title="Descer">▼</button>
+  </div>
+
+  <button type="button" class="vmouse-trigger" id="vmouseTrigger" title="Mouse virtual">🖱️</button>
+
+  <div class="vmouse-cursor" id="vmouseCursor" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M3 2L20 13L12.2 14.7L9.2 22L3 2Z" fill="#fce99c" stroke="#090b10" stroke-width="1.8" stroke-linejoin="round" />
+    </svg>
+  </div>
+
+  <div class="vmouse-popover" id="vmousePopover" aria-label="Controle do mouse virtual">
+    <button type="button" id="vmHide">✕</button>
+    <button type="button" id="vmUp">▲</button>
+    <button type="button" id="vmDown">▼</button>
+    <button type="button" id="vmLeft">◀</button>
+    <button type="button" class="ok" id="vmClick">OK</button>
+    <button type="button" id="vmRight">▶</button>
+  </div>
+
   <script>
     const TRANSLATIONS = {
       pt: {
@@ -447,7 +573,7 @@
           { value: "full movie", label: "Full movie (Inglês)" }
         ],
         filterLabel: "Filtro do YouTube",
-        filterLong: "Vídeos longos (&gt; 20 min)",
+        filterLong: "Vídeos longos (> 20 min)",
         filterLongHd: "Longos + HD",
         filterNone: "Sem filtro extra",
         browserLabel: "Navegador de destino",
@@ -481,7 +607,7 @@
           { value: "filme completo", label: "Filme completo (Portuguese)" }
         ],
         filterLabel: "YouTube filter",
-        filterLong: "Long videos (&gt; 20 min)",
+        filterLong: "Long videos (> 20 min)",
         filterLongHd: "Long + HD",
         filterNone: "No extra filter",
         browserLabel: "Target browser",
@@ -515,7 +641,7 @@
           { value: "full movie", label: "Full movie (Inglés)" }
         ],
         filterLabel: "Filtro de YouTube",
-        filterLong: "Videos largos (&gt; 20 min)",
+        filterLong: "Videos largos (> 20 min)",
         filterLongHd: "Largos + HD",
         filterNone: "Sin filtro extra",
         browserLabel: "Navegador de destino",
@@ -549,7 +675,7 @@
           { value: "full movie", label: "Full movie (Anglais)" }
         ],
         filterLabel: "Filtre YouTube",
-        filterLong: "Vidéos longues (&gt; 20 min)",
+        filterLong: "Vidéos longues (> 20 min)",
         filterLongHd: "Longues + HD",
         filterNone: "Sans filtre supplémentaire",
         browserLabel: "Navigateur cible",
@@ -564,577 +690,99 @@
         historyTitle: "Recherches récentes",
         clearHistory: "Effacer l'historique",
         genres: ["Action", "Western", "Science-Fiction", "Thriller", "Comédie", "Drame", "Horreur", "Guerre", "Classiques", "Documentaire"]
-      },
-      it: {
-        htmlLang: "it",
-        dir: "ltr",
-        pageTitle: "Cerca film di Helenio",
-        ornament: "Catalogo YouTube",
-        title: "Cerca film di Helenio",
-        subtitle: "Ricerca mirata su YouTube con filtri rapidi e scelta del browser",
-        queryLabel: "Titolo, attore, regista o tema",
-        queryPlaceholder: "Es.: western classico, fantascienza, drammatico...",
-        modeLabel: "Formato di ricerca",
-        modes: [
-          { value: "film completo", label: "Film completo" },
-          { value: "film completo in italiano", label: "Film completo in italiano" },
-          { value: "film completo sub ita", label: "Film completo sottotitolato" },
-          { value: "film completo hd", label: "Film completo HD" },
-          { value: "full movie", label: "Full movie (Inglese)" }
-        ],
-        filterLabel: "Filtro YouTube",
-        filterLong: "Video lunghi (&gt; 20 min)",
-        filterLongHd: "Lunghi + HD",
-        filterNone: "Nessun filtro extra",
-        browserLabel: "Browser di destinazione",
-        browserDefault: "Browser predefinito / Scheda attuale",
-        searchBtn: "Cerca su YouTube",
-        copyBtn: "Copia link",
-        copiedBtn: "Copiato",
-        clearBtn: "Cancella",
-        manualCopy: "Copia manualmente:",
-        note: "La selezione diretta del browser funziona tramite Android Intent su smartphone. Su computer (Windows), usa \"Browser predefinito\" o \"Copia link\". Questo file apre ricerche su YouTube: se il video viene riprodotto in un'altra app o scheda, il controllo della riproduzione resta nel player di destinazione.",
-        genresTitle: "Generi in evidenza",
-        historyTitle: "Ricerche recenti",
-        clearHistory: "Cancella cronologia",
-        genres: ["Azione", "Western", "Fantascienza", "Thriller", "Commedia", "Drammatico", "Horror", "Guerra", "Classici", "Documentario"]
-      },
-      de: {
-        htmlLang: "de",
-        dir: "ltr",
-        pageTitle: "Helenios Filmsuche",
-        ornament: "YouTube-Katalog",
-        title: "Helenios Filmsuche",
-        subtitle: "Gezielte YouTube-Suche mit Schnellfiltern und Browserauswahl",
-        queryLabel: "Titel, Schauspieler, Regisseur oder Thema",
-        queryPlaceholder: "Z. B.: klassischer Western, Science-Fiction, Drama...",
-        modeLabel: "Suchformat",
-        modes: [
-          { value: "ganzer film", label: "Ganzer Film" },
-          { value: "ganzer film deutsch", label: "Ganzer Film auf Deutsch" },
-          { value: "ganzer film untertitel", label: "Ganzer Film mit Untertiteln" },
-          { value: "ganzer film hd", label: "Ganzer Film HD" },
-          { value: "full movie", label: "Full movie (Englisch)" }
-        ],
-        filterLabel: "YouTube-Filter",
-        filterLong: "Lange Videos (&gt; 20 Min.)",
-        filterLongHd: "Lang + HD",
-        filterNone: "Kein zusätzlicher Filter",
-        browserLabel: "Zielbrowser",
-        browserDefault: "Standardbrowser / Aktueller Tab",
-        searchBtn: "Auf YouTube suchen",
-        copyBtn: "Link kopieren",
-        copiedBtn: "Kopiert",
-        clearBtn: "Löschen",
-        manualCopy: "Manuell kopieren:",
-        note: "Die direkte Browserauswahl funktioniert auf Mobilgeräten über Android Intent. Auf dem Computer (Windows) verwenden Sie \"Standardbrowser\" oder \"Link kopieren\". Diese Datei öffnet YouTube-Suchen: Wenn das Video in einer anderen App oder einem anderen Tab läuft, bleibt die Wiedergabesteuerung im Zielplayer.",
-        genresTitle: "Beliebte Genres",
-        historyTitle: "Letzte Suchanfragen",
-        clearHistory: "Verlauf löschen",
-        genres: ["Action", "Western", "Science-Fiction", "Thriller", "Komödie", "Drama", "Horror", "Krieg", "Klassiker", "Dokumentation"]
-      },
-      ru: {
-        htmlLang: "ru",
-        dir: "ltr",
-        pageTitle: "Поиск фильмов Эленио",
-        ornament: "Каталог YouTube",
-        title: "Поиск фильмов Эленио",
-        subtitle: "Целевой поиск на YouTube с быстрыми фильтрами и выбором браузера",
-        queryLabel: "Название, актёр, режиссёр или тема",
-        queryPlaceholder: "Напр.: классический вестерн, фантастика, драма...",
-        modeLabel: "Формат поиска",
-        modes: [
-          { value: "фильм полностью", label: "Фильм полностью" },
-          { value: "фильм полностью на русском", label: "Фильм полностью на русском" },
-          { value: "фильм полностью с субтитрами", label: "Фильм с субтитрами" },
-          { value: "фильм полностью hd", label: "Фильм полностью HD" },
-          { value: "full movie", label: "Full movie (Английский)" }
-        ],
-        filterLabel: "Фильтр YouTube",
-        filterLong: "Длинные видео (&gt; 20 мин)",
-        filterLongHd: "Длинные + HD",
-        filterNone: "Без доп. фильтра",
-        browserLabel: "Целевой браузер",
-        browserDefault: "Браузер по умолчанию / Текущая вкладка",
-        searchBtn: "Искать на YouTube",
-        copyBtn: "Копировать ссылку",
-        copiedBtn: "Скопировано",
-        clearBtn: "Очистить",
-        manualCopy: "Скопируйте вручную:",
-        note: "Прямой выбор браузера работает через Android Intent на смартфоне. На компьютере (Windows) используйте «Браузер по умолчанию» или «Копировать ссылку». Этот файл открывает поиск на YouTube: управление воспроизведением остаётся в целевом плеере.",
-        genresTitle: "Популярные жанры",
-        historyTitle: "Недавние запросы",
-        clearHistory: "Очистить историю",
-        genres: ["Боевик", "Вестерн", "Фантастика", "Триллер", "Комедия", "Драма", "Ужасы", "Военный", "Классика", "Документальный"]
-      },
-      ja: {
-        htmlLang: "ja",
-        dir: "ltr",
-        pageTitle: "ヘレニオの映画検索",
-        ornament: "YouTube カタログ",
-        title: "ヘレニオの映画検索",
-        subtitle: "クイックフィルターとブラウザ選択付きのYouTube特化型検索",
-        queryLabel: "タイトル、俳優、監督、またはテーマ",
-        queryPlaceholder: "例：西部劇、SF、ドラマ...",
-        modeLabel: "検索フォーマット",
-        modes: [
-          { value: "映画 フル", label: "映画 フル" },
-          { value: "映画 フル 吹き替え", label: "映画 フル（吹き替え）" },
-          { value: "映画 フル 日本語字幕", label: "映画 フル（日本語字幕）" },
-          { value: "映画 フル HD", label: "映画 フル HD" },
-          { value: "full movie", label: "Full movie（英語）" }
-        ],
-        filterLabel: "YouTubeフィルター",
-        filterLong: "長編動画（20分以上）",
-        filterLongHd: "長編 + HD",
-        filterNone: "追加フィルターなし",
-        browserLabel: "起動するブラウザ",
-        browserDefault: "既定のブラウザ / 現在のタブ",
-        searchBtn: "YouTubeで検索",
-        copyBtn: "リンクをコピー",
-        copiedBtn: "コピーしました",
-        clearBtn: "クリア",
-        manualCopy: "手動でコピー：",
-        note: "ブラウザの直接指定はAndroid端末のIntent機能で動作します。PC（Windows）では「既定のブラウザ」または「リンクをコピー」をご利用ください。別アプリやタブで再生される場合、再生操作は再生先のプレーヤーで行います。",
-        genresTitle: "注目のジャンル",
-        historyTitle: "最近の検索",
-        clearHistory: "履歴を削除",
-        genres: ["アクション", "西部劇", "SF", "スリラー", "コメディ", "ドラマ", "ホラー", "戦争", "名作・クラシック", "ドキュメンタリー"]
-      },
-      ko: {
-        htmlLang: "ko",
-        dir: "ltr",
-        pageTitle: "헬레니오의 영화 검색기",
-        ornament: "YouTube 카탈로그",
-        title: "헬레니오의 영화 검색기",
-        subtitle: "빠른 필터와 브라우저 선택 기능을 갖춘 YouTube 맞춤 검색",
-        queryLabel: "제목, 배우, 감독 또는 주제",
-        queryPlaceholder: "예: 고전 서부극, SF, 드라마...",
-        modeLabel: "검색 형식",
-        modes: [
-          { value: "영화 풀버전", label: "영화 풀버전" },
-          { value: "영화 풀버전 더빙", label: "영화 풀버전 (더빙)" },
-          { value: "영화 풀버전 한글자막", label: "영화 풀버전 (한글자막)" },
-          { value: "영화 풀버전 HD", label: "영화 풀버전 HD" },
-          { value: "full movie", label: "Full movie (영어)" }
-        ],
-        filterLabel: "YouTube 필터",
-        filterLong: "긴 동영상 (20분 초과)",
-        filterLongHd: "긴 동영상 + HD",
-        filterNone: "추가 필터 없음",
-        browserLabel: "대상 브라우저",
-        browserDefault: "기본 브라우저 / 현재 탭",
-        searchBtn: "YouTube에서 검색",
-        copyBtn: "링크 복사",
-        copiedBtn: "복사됨",
-        clearBtn: "지우기",
-        manualCopy: "수동으로 복사:",
-        note: "브라우저 직접 선택은 모바일의 Android Intent를 통해 작동합니다. PC(Windows)에서는 \"기본 브라우저\" 또는 \"링크 복사\"를 사용하세요. 다른 앱이나 탭에서 재생될 경우 재생 제어는 해당 플레이어에서 이루어집니다.",
-        genresTitle: "추천 장르",
-        historyTitle: "최근 검색어",
-        clearHistory: "기록 삭제",
-        genres: ["액션", "서부극", "SF", "스릴러", "코미디", "드라마", "공포", "전쟁", "고전 명작", "다큐멘터리"]
-      },
-      zh: {
-        htmlLang: "zh-CN",
-        dir: "ltr",
-        pageTitle: "Helenio 电影搜索器",
-        ornament: "YouTube 片库",
-        title: "Helenio 电影搜索器",
-        subtitle: "支持快捷筛选与浏览器选择的 YouTube 定向电影搜索",
-        queryLabel: "片名、演员、导演或主题",
-        queryPlaceholder: "例如：经典西部片、科幻、剧情...",
-        modeLabel: "搜索格式",
-        modes: [
-          { value: "完整版电影", label: "完整版电影" },
-          { value: "完整版电影 国语", label: "完整版电影（国语配音）" },
-          { value: "完整版电影 中文字幕", label: "完整版电影（中文字幕）" },
-          { value: "完整版电影 高清", label: "完整版电影（高清）" },
-          { value: "full movie", label: "Full movie（英语）" }
-        ],
-        filterLabel: "YouTube 筛选",
-        filterLong: "长视频（&gt; 20 分钟）",
-        filterLongHd: "长视频 + 高清",
-        filterNone: "无额外筛选",
-        browserLabel: "目标浏览器",
-        browserDefault: "默认浏览器 / 当前标签页",
-        searchBtn: "在 YouTube 搜索",
-        copyBtn: "复制链接",
-        copiedBtn: "已复制",
-        clearBtn: "清空",
-        manualCopy: "请手动复制：",
-        note: "直接选择浏览器功能通过手机端的 Android Intent 运行。在电脑（Windows）上请使用“默认浏览器”或“复制链接”。若视频在其他应用或标签页播放，播放进度控制由目标播放器负责。",
-        genresTitle: "热门类型",
-        historyTitle: "最近搜索",
-        clearHistory: "清除历史记录",
-        genres: ["动作", "西部片", "科幻", "惊悚", "喜剧", "剧情", "恐怖", "战争", "经典老片", "纪录片"]
-      },
-      hi: {
-        htmlLang: "hi",
-        dir: "ltr",
-        pageTitle: "हेलेनियो मूवी फ़ाइंडर",
-        ornament: "YouTube कैटलॉग",
-        title: "हेलेनियो मूवी फ़ाइंडर",
-        subtitle: "त्वरित फ़िल्टर और ब्राउज़र चयन के साथ लक्षित YouTube खोज",
-        queryLabel: "शीर्षक, अभिनेता, निर्देशक या विषय",
-        queryPlaceholder: "उदा.: क्लासिक वेस्टर्न, साइंस-फ़िक्शन, ड्रामा...",
-        modeLabel: "खोज प्रारूप",
-        modes: [
-          { value: "full movie", label: "फुल मूवी (Full movie)" },
-          { value: "full movie in hindi", label: "फुल मूवी हिंदी में" },
-          { value: "hindi dubbed full movie", label: "हिंदी डब्ड फुल मूवी" },
-          { value: "full movie with subtitles", label: "सबटाइटल के साथ फुल मूवी" },
-          { value: "filme completo", label: "Filme completo (पुर्तगाली)" }
-        ],
-        filterLabel: "YouTube फ़िल्टर",
-        filterLong: "लंबे वीडियो (&gt; 20 मिनट)",
-        filterLongHd: "लंबे + HD",
-        filterNone: "कोई अतिरिक्त फ़िल्टर नहीं",
-        browserLabel: "लक्ष्य ब्राउज़र",
-        browserDefault: "डिफ़ॉल्ट ब्राउज़र / वर्तमान टैब",
-        searchBtn: "YouTube पर खोजें",
-        copyBtn: "लिंक कॉपी करें",
-        copiedBtn: "कॉपी हो गया",
-        clearBtn: "साफ़ करें",
-        manualCopy: "मैन्युअल रूप से कॉपी करें:",
-        note: "सीधा ब्राउज़र चयन मोबाइल पर Android Intent के माध्यम से काम करता है। कंप्यूटर (Windows) पर \"डिफ़ॉल्ट ब्राउज़र\" या \"लिंक कॉपी करें\" का उपयोग करें। यह फ़ाइल YouTube खोज खोलती है: यदि वीडियो किसी अन्य ऐप या टैब में चलता है, तो प्लेबैक नियंत्रण लक्ष्य प्लेयर में रहता है।",
-        genresTitle: "प्रमुख शैलियाँ",
-        historyTitle: "हाल की खोजें",
-        clearHistory: "इतिहास मिटाएँ",
-        genres: ["एक्शन", "वेस्टर्न", "साइंस-फ़िक्शन", "थ्रिलर", "कॉमेडी", "ड्रामा", "हॉरर", "युद्ध", "क्लासिक", "डॉक्यूमेंट्री"]
-      },
-      ar: {
-        htmlLang: "ar",
-        dir: "rtl",
-        pageTitle: "باحث أفلام هيلينيو",
-        ornament: "دليل يوتيوب",
-        title: "باحث أفلام هيلينيو",
-        subtitle: "بحث موجّه على يوتيوب مع فلاتر سريعة واختيار المتصفح",
-        queryLabel: "العنوان، الممثل، المخرج أو الموضوع",
-        queryPlaceholder: "مثال: ويسترن كلاسيكي، خيال علمي، دراما...",
-        modeLabel: "صيغة البحث",
-        modes: [
-          { value: "فيلم كامل", label: "فيلم كامل" },
-          { value: "فيلم كامل مترجم", label: "فيلم كامل مترجم" },
-          { value: "فيلم كامل مدبلج", label: "فيلم كامل مدبلج" },
-          { value: "فيلم كامل جودة عالية", label: "فيلم كامل HD" },
-          { value: "full movie", label: "Full movie (إنجليزي)" }
-        ],
-        filterLabel: "فلتر يوتيوب",
-        filterLong: "فيديوهات طويلة (&gt; 20 دقيقة)",
-        filterLongHd: "طويلة + HD",
-        filterNone: "بدون فلتر إضافي",
-        browserLabel: "المتصفح المستهدف",
-        browserDefault: "المتصفح الافتراضي / التبويب الحالي",
-        searchBtn: "البحث في يوتيوب",
-        copyBtn: "نسخ الرابط",
-        copiedBtn: "تم النسخ",
-        clearBtn: "مسح",
-        manualCopy: "انسخ يدوياً:",
-        note: "يعمل اختيار المتصفح المباشر عبر Android Intent على الهاتف. على الكمبيوتر (Windows)، استخدم \"المتصفح الافتراضي\" أو \"نسخ الرابط\". يفتح هذا الملف نتائج البحث في يوتيوب، ويبقى التحكم في التشغيل داخل المشغّل المستهدف.",
-        genresTitle: "تصنيفات مميزة",
-        historyTitle: "عمليات البحث الأخيرة",
-        clearHistory: "مسح السجل",
-        genres: ["أكشن", "ويسترن", "خيال علمي", "إثارة وتشويق", "كوميديا", "دراما", "رعب", "حرب", "كلاسيكيات", "وثائقي"]
-      },
-      tr: {
-        htmlLang: "tr",
-        dir: "ltr",
-        pageTitle: "Helenio'nun Film Bulucusu",
-        ornament: "YouTube Kataloğu",
-        title: "Helenio'nun Film Bulucusu",
-        subtitle: "Hızlı filtreler ve tarayıcı seçimiyle hedefli YouTube araması",
-        queryLabel: "Başlık, oyuncu, yönetmen veya tema",
-        queryPlaceholder: "Örn.: klasik kovboy filmi, bilim kurgu, dram...",
-        modeLabel: "Arama formatı",
-        modes: [
-          { value: "tek parça film izle", label: "Tek parça tam film" },
-          { value: "türkçe dublaj full film", label: "Türkçe dublaj full film" },
-          { value: "türkçe altyazılı full film", label: "Türkçe altyazılı full film" },
-          { value: "full film hd", label: "Full film HD" },
-          { value: "full movie", label: "Full movie (İngilizce)" }
-        ],
-        filterLabel: "YouTube filtresi",
-        filterLong: "Uzun videolar (&gt; 20 dk)",
-        filterLongHd: "Uzun + HD",
-        filterNone: "Ek filtre yok",
-        browserLabel: "Hedef tarayıcı",
-        browserDefault: "Varsayılan tarayıcı / Geçerli sekme",
-        searchBtn: "YouTube'da Ara",
-        copyBtn: "Bağlantıyı Kopyala",
-        copiedBtn: "Kopyalandı",
-        clearBtn: "Temizle",
-        manualCopy: "Manuel kopyalayın:",
-        note: "Doğrudan tarayıcı seçimi mobil cihazlarda Android Intent ile çalışır. Bilgisayarda (Windows) \"Varsayılan tarayıcı\" veya \"Bağlantıyı Kopyala\" seçeneğini kullanın. Video başka bir uygulamada veya sekmede açılırsa oynatma kontrolü hedef oynatıcıda kalır.",
-        genresTitle: "Öne çıkan türler",
-        historyTitle: "Son aramalar",
-        clearHistory: "Geçmişi temizle",
-        genres: ["Aksiyon", "Western", "Bilim Kurgu", "Gerilim", "Komedi", "Dram", "Korku", "Savaş", "Klasikler", "Belgesel"]
-      },
-      nl: {
-        htmlLang: "nl",
-        dir: "ltr",
-        pageTitle: "Helenio's Filmzoeker",
-        ornament: "YouTube-catalogus",
-        title: "Helenio's Filmzoeker",
-        subtitle: "Gericht zoeken op YouTube met snelle filters en browserkeuze",
-        queryLabel: "Titel, acteur, regisseur of thema",
-        queryPlaceholder: "Bijv.: klassieke western, sciencefiction, drama...",
-        modeLabel: "Zoekformaat",
-        modes: [
-          { value: "hele film", label: "Hele film" },
-          { value: "hele film nederlands", label: "Hele film Nederlands" },
-          { value: "hele film nederlands ondertiteld", label: "Hele film met ondertiteling" },
-          { value: "full movie", label: "Full movie (Engels)" },
-          { value: "filme completo", label: "Filme completo (Portugees)" }
-        ],
-        filterLabel: "YouTube-filter",
-        filterLong: "Lange video's (&gt; 20 min)",
-        filterLongHd: "Lang + HD",
-        filterNone: "Geen extra filter",
-        browserLabel: "Doelbrowser",
-        browserDefault: "Standaardbrowser / Huidig tabblad",
-        searchBtn: "Zoeken op YouTube",
-        copyBtn: "Link kopiëren",
-        copiedBtn: "Gekopieerd",
-        clearBtn: "Wissen",
-        manualCopy: "Handmatig kopiëren:",
-        note: "Directe browserkeuze werkt op mobiel via Android Intent. Gebruik op de computer (Windows) \"Standaardbrowser\" of \"Link kopiëren\". Als de video in een andere app of tab opent, blijft de afspeelbediening in de doelspeler.",
-        genresTitle: "Uitgelichte genres",
-        historyTitle: "Recente zoekopdrachten",
-        clearHistory: "Geschiedenis wissen",
-        genres: ["Actie", "Western", "Sciencefiction", "Thriller", "Komedie", "Drama", "Horror", "Oorlog", "Klassiekers", "Documentaire"]
-      },
-      pl: {
-        htmlLang: "pl",
-        dir: "ltr",
-        pageTitle: "Wyszukiwarka filmów Helenio",
-        ornament: "Katalog YouTube",
-        title: "Wyszukiwarka filmów Helenio",
-        subtitle: "Celowane wyszukiwanie w YouTube z szybkimi filtrami i wyborem przeglądarki",
-        queryLabel: "Tytuł, aktor, reżyser lub temat",
-        queryPlaceholder: "Np.: klasyczny western, sci-fi, dramat...",
-        modeLabel: "Format wyszukiwania",
-        modes: [
-          { value: "cały film", label: "Cały film" },
-          { value: "cały film po polsku", label: "Cały film po polsku / lektor" },
-          { value: "cały film napisy pl", label: "Cały film z napisami PL" },
-          { value: "cały film hd", label: "Cały film HD" },
-          { value: "full movie", label: "Full movie (Angielski)" }
-        ],
-        filterLabel: "Filtr YouTube",
-        filterLong: "Długie filmy (&gt; 20 min)",
-        filterLongHd: "Długie + HD",
-        filterNone: "Bez dodatkowego filtra",
-        browserLabel: "Docelowa przeglądarka",
-        browserDefault: "Domyślna przeglądarka / Bieżąca karta",
-        searchBtn: "Szukaj w YouTube",
-        copyBtn: "Kopiuj link",
-        copiedBtn: "Skopiowano",
-        clearBtn: "Wyczyść",
-        manualCopy: "Skopiuj ręcznie:",
-        note: "Bezpośredni wybór przeglądarki działa na telefonie przez Android Intent. Na komputerze (Windows) użyj „Domyślna przeglądarka” lub „Kopiuj link”. Jeśli film otworzy się w innej aplikacji lub karcie, sterowanie odtwarzaniem pozostaje w odtwarzaczu docelowym.",
-        genresTitle: "Polecane gatunki",
-        historyTitle: "Ostatnie wyszukiwania",
-        clearHistory: "Wyczyść historię",
-        genres: ["Akcja", "Western", "Sci-Fi", "Thriller", "Komedia", "Dramat", "Horror", "Wojenny", "Klasyka", "Dokumentalny"]
-      },
-      vi: {
-        htmlLang: "vi",
-        dir: "ltr",
-        pageTitle: "Trình tìm phim của Helenio",
-        ornament: "Danh mục YouTube",
-        title: "Trình tìm phim của Helenio",
-        subtitle: "Tìm kiếm chuyên biệt trên YouTube với bộ lọc nhanh và chọn trình duyệt",
-        queryLabel: "Tên phim, diễn viên, đạo diễn hoặc chủ đề",
-        queryPlaceholder: "VD: phim cao bồi cổ điển, viễn tưởng, tâm lý...",
-        modeLabel: "Định dạng tìm kiếm",
-        modes: [
-          { value: "phim lẻ trọn bộ", label: "Phim lẻ trọn bộ" },
-          { value: "phim thuyết minh trọn bộ", label: "Phim thuyết minh trọn bộ" },
-          { value: "phim vietsub trọn bộ", label: "Phim Vietsub trọn bộ" },
-          { value: "phim hay trọn bộ hd", label: "Phim trọn bộ HD" },
-          { value: "full movie", label: "Full movie (Tiếng Anh)" }
-        ],
-        filterLabel: "Bộ lọc YouTube",
-        filterLong: "Video dài (&gt; 20 phút)",
-        filterLongHd: "Video dài + HD",
-        filterNone: "Không thêm bộ lọc",
-        browserLabel: "Trình duyệt đích",
-        browserDefault: "Trình duyệt mặc định / Tab hiện tại",
-        searchBtn: "Tìm trên YouTube",
-        copyBtn: "Sao chép liên kết",
-        copiedBtn: "Đã sao chép",
-        clearBtn: "Xóa",
-        manualCopy: "Sao chép thủ công:",
-        note: "Tính năng chọn trực tiếp trình duyệt hoạt động qua Android Intent trên điện thoại. Trên máy tính (Windows), hãy dùng \"Trình duyệt mặc định\" hoặc \"Sao chép liên kết\". Nếu video mở ở ứng dụng hoặc tab khác, việc điều khiển phát sẽ nằm ở trình phát đích.",
-        genresTitle: "Thể loại nổi bật",
-        historyTitle: "Tìm kiếm gần đây",
-        clearHistory: "Xóa lịch sử",
-        genres: ["Hành động", "Cao bồi miền Tây", "Khoa học viễn tưởng", "Giật gân", "Hài hước", "Tâm lý", "Kinh dị", "Chiến tranh", "Kinh điển", "Tài liệu"]
       }
     };
 
-    const STORAGE_KEY = "helenio_movie_searches_v3";
-    const BROWSER_PREF_KEY = "helenio_browser_pref_v3";
-    const SESSION_STATE_KEY = "helenio_session_state_v1";
-    const LANG_PREF_KEY = "helenio_lang_pref_v1";
+    const YT_FILTERS = {
+      long_hd: "EgIYAmoB",
+      long: "EgIYAw%3D%3D",
+      none: ""
+    };
 
-    const languageSelect = document.getElementById("languageSelect");
-    const searchForm = document.getElementById("searchForm");
-    const queryInput = document.getElementById("query");
-    const modeSelect = document.getElementById("mode");
-    const filterSelect = document.getElementById("filter");
-    const browserSelect = document.getElementById("browserTarget");
-    const urlPreview = document.getElementById("urlPreview");
-    const genreChips = document.getElementById("genreChips");
-    const historySection = document.getElementById("historySection");
-    const historyChips = document.getElementById("historyChips");
-    const copyBtn = document.getElementById("copyBtn");
-    const clearInputBtn = document.getElementById("clearInput");
-    const clearHistoryBtn = document.getElementById("clearHistory");
+    const STORAGE_LANG = "helenio_yt_lang_v1";
+    const STORAGE_HIST = "helenio_yt_hist_v1";
 
-    let currentLang = "pt";
+    const els = {
+      langSelect: document.getElementById("languageSelect"),
+      ornament: document.getElementById("ornamentText"),
+      title: document.getElementById("appTitle"),
+      subtitle: document.getElementById("appSubtitle"),
+      queryLabel: document.getElementById("queryLabel"),
+      queryInput: document.getElementById("query"),
+      modeLabel: document.getElementById("modeLabel"),
+      modeSelect: document.getElementById("mode"),
+      filterLabel: document.getElementById("filterLabel"),
+      filterSelect: document.getElementById("filter"),
+      filterLongHd: document.getElementById("filterLongHd"),
+      filterLong: document.getElementById("filterLong"),
+      filterNone: document.getElementById("filterNone"),
+      browserLabel: document.getElementById("browserLabel"),
+      browserDefault: document.getElementById("browserDefault"),
+      browserSelect: document.getElementById("browserTarget"),
+      searchForm: document.getElementById("searchForm"),
+      searchBtn: document.getElementById("searchBtn"),
+      copyBtn: document.getElementById("copyBtn"),
+      clearInput: document.getElementById("clearInput"),
+      urlPreview: document.getElementById("urlPreview"),
+      noteText: document.getElementById("noteText"),
+      genresTitle: document.getElementById("genresTitle"),
+      genreChips: document.getElementById("genreChips"),
+      historySection: document.getElementById("historySection"),
+      historyTitle: document.getElementById("historyTitle"),
+      historyChips: document.getElementById("historyChips"),
+      clearHistory: document.getElementById("clearHistory")
+    };
 
-    function detectInitialLanguage() {
-      const saved = localStorage.getItem(LANG_PREF_KEY);
-      if (saved && TRANSLATIONS[saved]) return saved;
-
-      const browserLang = (navigator.language || "pt").toLowerCase().split("-")[0];
-      return TRANSLATIONS[browserLang] ? browserLang : "pt";
+    function getDict() {
+      const code = els.langSelect.value;
+      return TRANSLATIONS[code] || TRANSLATIONS.pt;
     }
 
-    function applyLanguage(langCode, preferredModeValue = null) {
-      const t = TRANSLATIONS[langCode] || TRANSLATIONS.pt;
-      currentLang = TRANSLATIONS[langCode] ? langCode : "pt";
-      languageSelect.value = currentLang;
-
-      document.documentElement.lang = t.htmlLang;
-      document.documentElement.dir = t.dir;
-      document.title = t.pageTitle;
-
-      document.getElementById("ornamentText").textContent = t.ornament;
-      document.getElementById("appTitle").textContent = t.title;
-      document.getElementById("appSubtitle").textContent = t.subtitle;
-      document.getElementById("queryLabel").textContent = t.queryLabel;
-      queryInput.placeholder = t.queryPlaceholder;
-      document.getElementById("modeLabel").textContent = t.modeLabel;
-
-      const prevMode = preferredModeValue || modeSelect.value;
-      modeSelect.innerHTML = "";
-      t.modes.forEach((m) => {
-        const opt = document.createElement("option");
-        opt.value = m.value;
-        opt.textContent = m.label;
-        modeSelect.appendChild(opt);
-      });
-      if (prevMode && Array.from(modeSelect.options).some((o) => o.value === prevMode)) {
-        modeSelect.value = prevMode;
-      } else {
-        modeSelect.selectedIndex = 0;
-      }
-
-      document.getElementById("filterLabel").textContent = t.filterLabel;
-      document.getElementById("filterLong").textContent = t.filterLong;
-      document.getElementById("filterLongHd").textContent = t.filterLongHd;
-      document.getElementById("filterNone").textContent = t.filterNone;
-
-      document.getElementById("browserLabel").textContent = t.browserLabel;
-      document.getElementById("browserDefault").textContent = t.browserDefault;
-
-      document.getElementById("searchBtn").textContent = t.searchBtn;
-      copyBtn.textContent = t.copyBtn;
-      clearInputBtn.textContent = t.clearBtn;
-      document.getElementById("noteText").textContent = t.note;
-
-      document.getElementById("genresTitle").textContent = t.genresTitle;
-      document.getElementById("historyTitle").textContent = t.historyTitle;
-      clearHistoryBtn.textContent = t.clearHistory;
-
-      renderGenres();
-      updatePreview();
+    function buildSearchQuery() {
+      const q = els.queryInput.value.trim();
+      const mode = els.modeSelect.value;
+      return q ? `${q} ${mode}` : mode;
     }
 
-    const savedBrowser = localStorage.getItem(BROWSER_PREF_KEY);
-    if (savedBrowser) {
-      browserSelect.value = savedBrowser;
+    function buildYoutubeUrl() {
+      const sp = YT_FILTERS[els.filterSelect.value] || "";
+      const encoded = encodeURIComponent(buildSearchQuery());
+      return sp
+        ? `https://www.youtube.com/results?search_query=${encoded}&sp=${sp}`
+        : `https://www.youtube.com/results?search_query=${encoded}`;
     }
 
-    function getSessionState() {
-      try {
-        return JSON.parse(localStorage.getItem(SESSION_STATE_KEY)) || null;
-      } catch {
-        return null;
-      }
-    }
-
-    function saveSessionState(extra = {}) {
-      const current = getSessionState() || {};
-      const { httpsUrl } = buildYouTubeUrl(queryInput.value, modeSelect.value, filterSelect.value);
-      const next = {
-        ...current,
-        query: queryInput.value,
-        mode: modeSelect.value,
-        filter: filterSelect.value,
-        browserTarget: browserSelect.value,
-        lastUrl: extra.lastUrl || current.lastUrl || httpsUrl,
-        lastTerm: extra.lastTerm !== undefined ? extra.lastTerm : current.lastTerm || "",
-        updatedAt: Date.now()
-      };
-      try {
-        localStorage.setItem(SESSION_STATE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignora falha de armazenamento em contexto restrito
-      }
-    }
-
-    function restoreSessionState() {
-      const state = getSessionState();
-      if (!state) {
-        filterSelect.value = "long_hd";
-        return;
-      }
-
-      if (typeof state.query === "string") queryInput.value = state.query;
-      if (state.mode) modeSelect.value = state.mode;
-      if (state.filter && ["long_hd", "long", "none"].includes(state.filter)) {
-        filterSelect.value = state.filter;
-      } else {
-        filterSelect.value = "long_hd";
-      }
-      if (state.browserTarget) browserSelect.value = state.browserTarget;
-    }
-
-    function buildYouTubeUrl(rawQuery, mode, filter) {
-      const term = [rawQuery.trim(), mode].filter(Boolean).join(" ");
-      let httpsUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(term)}`;
-
-      if (filter === "long") {
-        httpsUrl += "&sp=EgIYAw%253D%253D";
-      } else if (filter === "long_hd") {
-        httpsUrl += "&sp=EgIgAw%253D%253D";
-      }
-
-      return { httpsUrl, term };
-    }
-
-    function formatTargetUrl(httpsUrl, packageName) {
-      if (!packageName || packageName === "default") {
-        return httpsUrl;
-      }
-      const withoutProtocol = httpsUrl.replace(/^https?:\/\//, "");
-      return `intent://${withoutProtocol}#Intent;scheme=https;package=${packageName};end`;
+    function buildLaunchTarget() {
+      const url = buildYoutubeUrl();
+      const pkg = els.browserSelect.value;
+      if (pkg === "default") return url;
+      const cleanUrl = url.replace(/^https?:\/\//, "");
+      return `intent://${cleanUrl}#Intent;scheme=https;package=${pkg};end`;
     }
 
     function updatePreview() {
-      const { httpsUrl } = buildYouTubeUrl(queryInput.value, modeSelect.value, filterSelect.value);
-      urlPreview.textContent = `URL: ${httpsUrl}`;
-      saveSessionState();
+      els.urlPreview.textContent = `URL: ${buildLaunchTarget()}`;
+    }
+
+    function renderGenres(dict) {
+      els.genreChips.innerHTML = "";
+      dict.genres.forEach((genre) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = genre;
+        btn.addEventListener("click", () => {
+          els.queryInput.value = genre;
+          updatePreview();
+          runSearch(genre);
+        });
+        els.genreChips.appendChild(btn);
+      });
     }
 
     function getHistory() {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        return JSON.parse(localStorage.getItem(STORAGE_HIST) || "[]");
       } catch {
         return [];
       }
@@ -1142,124 +790,170 @@
 
     function saveHistory(term) {
       if (!term) return;
-      const current = getHistory().filter((item) => item.toLowerCase() !== term.toLowerCase());
-      current.unshift(term);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(current.slice(0, 8)));
+      const list = [term, ...getHistory().filter((x) => x !== term)].slice(0, 10);
+      localStorage.setItem(STORAGE_HIST, JSON.stringify(list));
       renderHistory();
-    }
-
-    function openTarget(httpsUrl, term = "") {
-      saveSessionState({ lastUrl: httpsUrl, lastTerm: term });
-      const pkg = browserSelect.value;
-      const finalUrl = formatTargetUrl(httpsUrl, pkg);
-
-      if (pkg === "default") {
-        window.open(finalUrl, "_blank", "noopener,noreferrer");
-      } else {
-        window.location.href = finalUrl;
-      }
-    }
-
-    function executeSearch(customTerm = null) {
-      const baseText = customTerm !== null ? customTerm : queryInput.value;
-      const { httpsUrl, term } = buildYouTubeUrl(baseText, modeSelect.value, filterSelect.value);
-      saveHistory(term);
-      updatePreview();
-      openTarget(httpsUrl, term);
-    }
-
-    function renderGenres() {
-      const t = TRANSLATIONS[currentLang] || TRANSLATIONS.pt;
-      genreChips.innerHTML = "";
-      t.genres.forEach((genre) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "chip";
-        btn.textContent = genre;
-        btn.addEventListener("click", () => {
-          queryInput.value = genre;
-          executeSearch(genre);
-        });
-        genreChips.appendChild(btn);
-      });
     }
 
     function renderHistory() {
-      const items = getHistory();
-      historyChips.innerHTML = "";
-      if (items.length === 0) {
-        historySection.hidden = true;
-        return;
-      }
-      historySection.hidden = false;
-      items.forEach((item) => {
+      const list = getHistory();
+      els.historySection.hidden = list.length === 0;
+      els.historyChips.innerHTML = "";
+      list.forEach((term) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "chip";
-        btn.textContent = item;
+        btn.textContent = term;
         btn.addEventListener("click", () => {
-          const { httpsUrl } = buildYouTubeUrl(item, "", filterSelect.value);
-          openTarget(httpsUrl, item);
+          els.queryInput.value = term;
+          updatePreview();
+          runSearch(term);
         });
-        historyChips.appendChild(btn);
+        els.historyChips.appendChild(btn);
       });
     }
 
-    languageSelect.addEventListener("change", () => {
-      const selected = languageSelect.value;
-      localStorage.setItem(LANG_PREF_KEY, selected);
-      applyLanguage(selected);
+    function applyLanguage(code) {
+      const dict = TRANSLATIONS[code] || TRANSLATIONS.pt;
+      document.documentElement.lang = dict.htmlLang;
+      document.documentElement.dir = dict.dir;
+      document.title = dict.pageTitle;
+      els.ornament.textContent = dict.ornament;
+      els.title.textContent = dict.title;
+      els.subtitle.textContent = dict.subtitle;
+      els.queryLabel.textContent = dict.queryLabel;
+      els.queryInput.placeholder = dict.queryPlaceholder;
+      els.modeLabel.textContent = dict.modeLabel;
+      els.filterLabel.textContent = dict.filterLabel;
+      els.filterLongHd.textContent = dict.filterLongHd;
+      els.filterLong.textContent = dict.filterLong;
+      els.filterNone.textContent = dict.filterNone;
+      els.browserLabel.textContent = dict.browserLabel;
+      els.browserDefault.textContent = dict.browserDefault;
+      els.searchBtn.textContent = dict.searchBtn;
+      els.copyBtn.textContent = dict.copyBtn;
+      els.clearInput.textContent = dict.clearBtn;
+      els.noteText.textContent = dict.note;
+      els.genresTitle.textContent = dict.genresTitle;
+      els.historyTitle.textContent = dict.historyTitle;
+      els.clearHistory.textContent = dict.clearHistory;
+
+      const prevMode = els.modeSelect.value;
+      els.modeSelect.innerHTML = "";
+      dict.modes.forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m.value;
+        opt.textContent = m.label;
+        els.modeSelect.appendChild(opt);
+      });
+      if ([...els.modeSelect.options].some((o) => o.value === prevMode)) {
+        els.modeSelect.value = prevMode;
+      }
+
+      renderGenres(dict);
+      localStorage.setItem(STORAGE_LANG, code);
+      updatePreview();
+    }
+
+    function runSearch(termOverride) {
+      const raw = typeof termOverride === "string" ? termOverride : els.queryInput.value.trim();
+      const target = buildLaunchTarget();
+      updatePreview();
+      if (raw) saveHistory(raw);
+      window.open(target, "_blank", "noopener,noreferrer");
+    }
+
+    els.langSelect.addEventListener("change", (e) => applyLanguage(e.target.value));
+    [els.queryInput, els.modeSelect, els.filterSelect, els.browserSelect].forEach((el) => {
+      el.addEventListener("input", updatePreview);
+      el.addEventListener("change", updatePreview);
     });
 
-    queryInput.addEventListener("input", updatePreview);
-    modeSelect.addEventListener("change", updatePreview);
-    filterSelect.addEventListener("change", updatePreview);
-
-    browserSelect.addEventListener("change", () => {
-      localStorage.setItem(BROWSER_PREF_KEY, browserSelect.value);
-      saveSessionState();
+    els.searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runSearch();
     });
 
-    searchForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      executeSearch();
-    });
-
-    copyBtn.addEventListener("click", async () => {
-      const t = TRANSLATIONS[currentLang] || TRANSLATIONS.pt;
-      const { httpsUrl } = buildYouTubeUrl(queryInput.value, modeSelect.value, filterSelect.value);
+    els.copyBtn.addEventListener("click", async () => {
+      const dict = getDict();
+      const url = buildYoutubeUrl();
       try {
-        await navigator.clipboard.writeText(httpsUrl);
-        copyBtn.textContent = t.copiedBtn;
-        setTimeout(() => {
-          copyBtn.textContent = (TRANSLATIONS[currentLang] || TRANSLATIONS.pt).copyBtn;
-        }, 1400);
+        await navigator.clipboard.writeText(url);
+        els.copyBtn.textContent = dict.copiedBtn;
+        setTimeout(() => (els.copyBtn.textContent = dict.copyBtn), 1500);
       } catch {
-        urlPreview.textContent = `${t.manualCopy} ${httpsUrl}`;
+        els.urlPreview.textContent = `${dict.manualCopy} ${url}`;
       }
     });
 
-    clearInputBtn.addEventListener("click", () => {
-      queryInput.value = "";
+    els.clearInput.addEventListener("click", () => {
+      els.queryInput.value = "";
       updatePreview();
-      queryInput.focus();
+      els.queryInput.focus();
     });
 
-    clearHistoryBtn.addEventListener("click", () => {
-      localStorage.removeItem(STORAGE_KEY);
+    els.clearHistory.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_HIST);
       renderHistory();
     });
 
-    window.addEventListener("pagehide", () => {
-      saveSessionState();
+    /* Rolagem discreta */
+    document.getElementById("btnScrollUp").addEventListener("click", () => {
+      window.scrollBy({ top: -220, behavior: "smooth" });
+    });
+    document.getElementById("btnScrollDown").addEventListener("click", () => {
+      window.scrollBy({ top: 220, behavior: "smooth" });
     });
 
-    const initialLang = detectInitialLanguage();
-    const initialState = getSessionState();
-    applyLanguage(initialLang, initialState ? initialState.mode : null);
-    restoreSessionState();
+    /* Mouse virtual compacto */
+    const vmTrigger = document.getElementById("vmouseTrigger");
+    const vmCursor = document.getElementById("vmouseCursor");
+    const vmPopover = document.getElementById("vmousePopover");
+
+    let mx = Math.round(window.innerWidth * 0.5);
+    let my = Math.round(window.innerHeight * 0.35);
+
+    function syncMouse() {
+      mx = Math.max(0, Math.min(window.innerWidth - 4, mx));
+      my = Math.max(0, Math.min(window.innerHeight - 4, my));
+      vmCursor.style.left = `${mx}px`;
+      vmCursor.style.top = `${my}px`;
+    }
+
+    function stepMouse(dx, dy) {
+      mx += dx;
+      my += dy;
+      syncMouse();
+    }
+
+    vmTrigger.addEventListener("click", () => {
+      vmCursor.classList.add("active");
+      vmPopover.classList.toggle("open");
+      syncMouse();
+    });
+
+    document.getElementById("vmHide").addEventListener("click", () => {
+      vmCursor.classList.remove("active");
+      vmPopover.classList.remove("open");
+    });
+
+    document.getElementById("vmUp").addEventListener("click", () => stepMouse(0, -40));
+    document.getElementById("vmDown").addEventListener("click", () => stepMouse(0, 40));
+    document.getElementById("vmLeft").addEventListener("click", () => stepMouse(-40, 0));
+    document.getElementById("vmRight").addEventListener("click", () => stepMouse(40, 0));
+
+    document.getElementById("vmClick").addEventListener("click", () => {
+      const el = document.elementFromPoint(mx, my);
+      if (!el) return;
+      if (typeof el.focus === "function") el.focus({ preventScroll: true });
+      el.click();
+    });
+
+    const savedLang = localStorage.getItem(STORAGE_LANG) || "pt";
+    els.langSelect.value = TRANSLATIONS[savedLang] ? savedLang : "pt";
+    applyLanguage(els.langSelect.value);
     renderHistory();
-    updatePreview();
+    syncMouse();
   </script>
 </body>
 </html>

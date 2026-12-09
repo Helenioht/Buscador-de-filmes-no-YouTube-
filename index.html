@@ -353,81 +353,54 @@
       border: 1px solid var(--border-gold);
     }
 
-    /* Mouse virtual discreto */
-    .vmouse-trigger {
+    /* Ponteiro opcional para controle remoto de Smart TV */
+    .tv-pointer-toggle {
       position: fixed;
       left: 10px;
       bottom: 10px;
-      z-index: 9992;
-      width: 36px;
-      height: 36px;
-      padding: 0;
+      z-index: 9994;
+      padding: 7px 12px;
       border-radius: 999px;
-      font-size: 0.9rem;
+      font-size: 0.76rem;
+      font-weight: 700;
       background: rgba(18, 22, 31, 0.92);
       color: var(--gold-light);
       border: 1px solid var(--border-gold);
-      opacity: 0.78;
+      opacity: 0.82;
     }
 
-    .vmouse-trigger:hover {
+    .tv-pointer-toggle:hover,
+    .tv-pointer-toggle:focus-visible {
+      opacity: 1;
+      border-color: var(--gold);
+      outline: none;
+    }
+
+    .tv-pointer-toggle.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--gold-light);
       opacity: 1;
     }
 
-    .vmouse-cursor {
+    .tv-pointer-cursor {
       position: fixed;
-      left: 50%;
-      top: 40%;
+      left: 0;
+      top: 0;
       z-index: 9999;
       pointer-events: none;
       display: none;
-      transform: translate(-2px, -2px);
-      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8));
+      transform: translate(-3px, -2px);
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.85));
     }
 
-    .vmouse-cursor.active {
+    .tv-pointer-cursor.active {
       display: block;
     }
 
-    .vmouse-cursor svg {
-      width: 22px;
-      height: 22px;
-    }
-
-    .vmouse-popover {
-      position: fixed;
-      left: 10px;
-      bottom: 52px;
-      z-index: 9996;
-      display: none;
-      grid-template-columns: repeat(3, 34px);
-      gap: 4px;
-      padding: 6px;
-      border-radius: 12px;
-      background: rgba(18, 22, 31, 0.96);
-      border: 1px solid var(--border-gold);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
-    }
-
-    .vmouse-popover.open {
-      display: grid;
-    }
-
-    .vmouse-popover button {
-      width: 34px;
-      height: 32px;
-      padding: 0;
-      border-radius: 8px;
-      font-size: 0.75rem;
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .vmouse-popover button.ok {
-      background: var(--accent);
-      color: #fff;
-      border-color: transparent;
+    .tv-pointer-cursor svg {
+      width: 26px;
+      height: 26px;
     }
   </style>
 </head>
@@ -536,21 +509,20 @@
     <button type="button" id="btnScrollDown" title="Descer">▼</button>
   </div>
 
-  <button type="button" class="vmouse-trigger" id="vmouseTrigger" title="Mouse virtual">🖱️</button>
+  <button
+    type="button"
+    class="tv-pointer-toggle"
+    id="tvPointerToggle"
+    aria-pressed="false"
+    title="Ativar ou desativar ponteiro pelo controle da TV"
+  >
+    Pont. TV: OFF
+  </button>
 
-  <div class="vmouse-cursor" id="vmouseCursor" aria-hidden="true">
+  <div class="tv-pointer-cursor" id="tvPointerCursor" aria-hidden="true">
     <svg viewBox="0 0 24 24" fill="none">
       <path d="M3 2L20 13L12.2 14.7L9.2 22L3 2Z" fill="#fce99c" stroke="#090b10" stroke-width="1.8" stroke-linejoin="round" />
     </svg>
-  </div>
-
-  <div class="vmouse-popover" id="vmousePopover" aria-label="Controle do mouse virtual">
-    <button type="button" id="vmHide">✕</button>
-    <button type="button" id="vmUp">▲</button>
-    <button type="button" id="vmDown">▼</button>
-    <button type="button" id="vmLeft">◀</button>
-    <button type="button" class="ok" id="vmClick">OK</button>
-    <button type="button" id="vmRight">▶</button>
   </div>
 
   <script>
@@ -905,55 +877,131 @@
       window.scrollBy({ top: 220, behavior: "smooth" });
     });
 
-    /* Mouse virtual compacto */
-    const vmTrigger = document.getElementById("vmouseTrigger");
-    const vmCursor = document.getElementById("vmouseCursor");
-    const vmPopover = document.getElementById("vmousePopover");
+    /* Ponteiro opcional controlado pelo D-pad / setas do controle da Smart TV */
+    const tvToggle = document.getElementById("tvPointerToggle");
+    const tvCursor = document.getElementById("tvPointerCursor");
 
-    let mx = Math.round(window.innerWidth * 0.5);
-    let my = Math.round(window.innerHeight * 0.35);
+    let tvPointerEnabled = false;
+    let px = Math.round(window.innerWidth * 0.5);
+    let py = Math.round(window.innerHeight * 0.4);
+    const heldDirs = { up: false, down: false, left: false, right: false };
+    let rafId = null;
+    let lastFrameTime = 0;
 
-    function syncMouse() {
-      mx = Math.max(0, Math.min(window.innerWidth - 4, mx));
-      my = Math.max(0, Math.min(window.innerHeight - 4, my));
-      vmCursor.style.left = `${mx}px`;
-      vmCursor.style.top = `${my}px`;
+    function clampAndRenderPointer() {
+      px = Math.max(2, Math.min(window.innerWidth - 6, px));
+      py = Math.max(2, Math.min(window.innerHeight - 6, py));
+      tvCursor.style.left = `${px}px`;
+      tvCursor.style.top = `${py}px`;
     }
 
-    function stepMouse(dx, dy) {
-      mx += dx;
-      my += dy;
-      syncMouse();
+    function setTvPointer(enabled) {
+      tvPointerEnabled = enabled;
+      tvToggle.classList.toggle("active", enabled);
+      tvToggle.setAttribute("aria-pressed", String(enabled));
+      tvToggle.textContent = enabled ? "Pont. TV: ON" : "Pont. TV: OFF";
+      tvCursor.classList.toggle("active", enabled);
+      if (enabled) {
+        clampAndRenderPointer();
+      } else {
+        heldDirs.up = heldDirs.down = heldDirs.left = heldDirs.right = false;
+      }
     }
 
-    vmTrigger.addEventListener("click", () => {
-      vmCursor.classList.add("active");
-      vmPopover.classList.toggle("open");
-      syncMouse();
+    function stepTvPointer(now) {
+      if (!tvPointerEnabled) {
+        rafId = null;
+        return;
+      }
+      const dt = lastFrameTime ? Math.min(0.05, (now - lastFrameTime) / 1000) : 0.016;
+      lastFrameTime = now;
+
+      const speed = 520; // px/s no controle da TV
+      let dx = 0;
+      let dy = 0;
+      if (heldDirs.left) dx -= speed * dt;
+      if (heldDirs.right) dx += speed * dt;
+      if (heldDirs.up) dy -= speed * dt;
+      if (heldDirs.down) dy += speed * dt;
+
+      if (dx !== 0 || dy !== 0) {
+        px += dx;
+        py += dy;
+        clampAndRenderPointer();
+
+        // Auto-rolagem suave ao encostar nas bordas superior/inferior
+        const edgeMargin = 56;
+        if (py < edgeMargin) {
+          window.scrollBy({ top: -360 * dt, behavior: "auto" });
+        } else if (py > window.innerHeight - edgeMargin) {
+          window.scrollBy({ top: 360 * dt, behavior: "auto" });
+        }
+      }
+
+      rafId = requestAnimationFrame(stepTvPointer);
+    }
+
+    function mapRemoteDirection(e) {
+      const k = e.key;
+      const c = e.keyCode;
+      if (k === "ArrowUp" || k === "DPadUp" || c === 19) return "up";
+      if (k === "ArrowDown" || k === "DPadDown" || c === 20) return "down";
+      if (k === "ArrowLeft" || k === "DPadLeft" || c === 21) return "left";
+      if (k === "ArrowRight" || k === "DPadRight" || c === 22) return "right";
+      return null;
+    }
+
+    function isRemoteOk(e) {
+      const k = e.key;
+      const c = e.keyCode;
+      return k === "Enter" || k === "DPadCenter" || k === "Select" || c === 23 || c === 66;
+    }
+
+    tvToggle.addEventListener("click", () => {
+      setTvPointer(!tvPointerEnabled);
+      if (tvPointerEnabled && !rafId) {
+        lastFrameTime = 0;
+        rafId = requestAnimationFrame(stepTvPointer);
+      }
     });
 
-    document.getElementById("vmHide").addEventListener("click", () => {
-      vmCursor.classList.remove("active");
-      vmPopover.classList.remove("open");
+    window.addEventListener("keydown", (e) => {
+      if (!tvPointerEnabled) return;
+      const dir = mapRemoteDirection(e);
+      if (dir) {
+        e.preventDefault();
+        heldDirs[dir] = true;
+        if (!rafId) {
+          lastFrameTime = 0;
+          rafId = requestAnimationFrame(stepTvPointer);
+        }
+        return;
+      }
+      if (isRemoteOk(e)) {
+        const target = document.elementFromPoint(px, py);
+        if (target && target !== tvCursor) {
+          e.preventDefault();
+          if (typeof target.focus === "function") target.focus({ preventScroll: true });
+          target.click();
+        }
+      }
     });
 
-    document.getElementById("vmUp").addEventListener("click", () => stepMouse(0, -40));
-    document.getElementById("vmDown").addEventListener("click", () => stepMouse(0, 40));
-    document.getElementById("vmLeft").addEventListener("click", () => stepMouse(-40, 0));
-    document.getElementById("vmRight").addEventListener("click", () => stepMouse(40, 0));
+    window.addEventListener("keyup", (e) => {
+      const dir = mapRemoteDirection(e);
+      if (dir) {
+        heldDirs[dir] = false;
+      }
+    });
 
-    document.getElementById("vmClick").addEventListener("click", () => {
-      const el = document.elementFromPoint(mx, my);
-      if (!el) return;
-      if (typeof el.focus === "function") el.focus({ preventScroll: true });
-      el.click();
+    window.addEventListener("blur", () => {
+      heldDirs.up = heldDirs.down = heldDirs.left = heldDirs.right = false;
     });
 
     const savedLang = localStorage.getItem(STORAGE_LANG) || "pt";
     els.langSelect.value = TRANSLATIONS[savedLang] ? savedLang : "pt";
     applyLanguage(els.langSelect.value);
     renderHistory();
-    syncMouse();
   </script>
 </body>
 </html>
